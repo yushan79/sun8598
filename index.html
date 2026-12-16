@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>幸運餅乾抽獎</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap');
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #fff0df, #ffe0e9);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+      padding: 20px;
+      color: #805d52;
+    }
+
+    .game {
+      background: #fffaf5;
+      width: 90%;
+      max-width: 480px;
+      padding: 30px;
+      border-radius: 25px;
+      text-align: center;
+      box-shadow: 0 8px 25px rgba(150, 100, 80, 0.15);
+    }
+
+    h1 {
+      color: #ce887b;
+      font-size: 30px;
+    }
+
+    .subtitle {
+      color: #c99c8d;
+      letter-spacing: 3px;
+    }
+
+    #cookie {
+      font-size: 110px;
+      margin: 25px;
+      transition: transform 0.3s;
+    }
+
+    #cookie.shake {
+      animation: shake 0.5s infinite;
+    }
+
+    @keyframes shake {
+      0% { transform: rotate(0deg); }
+      25% { transform: rotate(-15deg); }
+      50% { transform: rotate(15deg); }
+      75% { transform: rotate(-15deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    button {
+      border: none;
+      padding: 13px 25px;
+      margin: 8px;
+      border-radius: 25px;
+      background: #e99b8e;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #d67e72;
+      transform: scale(1.05);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .result-box {
+      background: #fff0e5;
+      border: 2px dashed #e5b69e;
+      border-radius: 18px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .result-box h2 {
+      color: #c77d70;
+    }
+
+    #message {
+      font-size: 19px;
+      font-weight: bold;
+      line-height: 1.8;
+      color: #986e5c;
+    }
+
+    #status {
+      font-size: 14px;
+      color: #bd9384;
+    }
+
+    #count {
+      color: #c77d70;
+      font-weight: bold;
+      margin: 20px;
+    }
+
+    .history-box {
+      background: #fff7ef;
+      border-radius: 15px;
+      padding: 15px;
+      text-align: left;
+      margin-top: 20px;
+    }
+
+    .history-box h3 {
+      text-align: center;
+      color: #c77d70;
+    }
+
+    #history {
+      line-height: 2;
+      color: #98796b;
+      padding-left: 25px;
+      overflow-wrap: anywhere;
+    }
+
+    #resetBtn {
+      background: #c9a58f;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game">
+    <h1>🥠 幸運餅乾抽獎</h1>
+    <p class="subtitle">Fortune Cookie</p>
+
+    <p>點擊下方按鈕，抽出今天專屬的幸運籤！</p>
+
+    <div id="cookie">🥠</div>
+
+    <button id="drawBtn">✨ 開始抽獎</button>
+
+    <div class="result-box">
+      <h2>💌 今日幸運籤</h2>
+      <p id="message">你的幸運正在等待揭曉...</p>
+      <p id="status">準備好了嗎？</p>
+    </div>
+
+    <p id="count">抽獎次數：0</p>
+
+    <div class="history-box">
+      <h3>📜 抽獎紀錄</h3>
+      <ul id="history">
+        <li>尚未抽獎</li>
+      </ul>
+    </div>
+
+    <button id="resetBtn">重新開始</button>
+  </div>
+
+  <script>
+    // 1. 設定幸運籤語
+    const fortunes = [
+      "今天會有意想不到的好事發生！",
+      "努力不會白費，成功正在靠近你！",
+      "今天適合勇敢嘗試新的事物！",
+      "好運即將降臨，記得保持微笑！",
+      "你的一個小小決定，將帶來大大的驚喜！",
+      "今天會有人帶給你溫暖與快樂！",
+      "相信自己，你比想像中更優秀！",
+      "愛情運勢上升，可能會遇見心動的人！",
+      "財運不錯，也許會有意外收穫！",
+      "保持好心情，幸運自然會來找你！",
+      "你的努力即將得到回報！",
+      "今天是實現夢想的好日子！",
+      "新的機會正在前方等著你！",
+      "你將收到一個令人開心的消息！",
+      "最美好的事情，可能就在下一秒發生！"
+    ];
+
+    // 2. 設定抽獎變數
+    let count = 0;
+    let previousIndex = -1;
+    let timer = null;
+    let time = 0;
+
+    // 3. 取得 HTML 元素
+    const cookie = document.getElementById("cookie");
+    const drawBtn = document.getElementById("drawBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const message = document.getElementById("message");
+    const status = document.getElementById("status");
+    const countText = document.getElementById("count");
+    const history = document.getElementById("history");
+
+    // 4. 開始抽獎
+    drawBtn.addEventListener("click", function () {
+      // 防止抽獎過程中重複點擊
+      if (timer !== null) return;
+
+      drawBtn.disabled = true;
+      cookie.classList.add("shake");
+
+      message.textContent = "正在尋找你的幸運籤...";
+      status.textContent = "幸運降臨中 ✨";
+
+      time = 0;
+
+      // 使用 setInterval 每 200 毫秒執行一次
+      timer = setInterval(function () {
+        time++;
+
+        // 更新等待動畫
+        status.textContent = `幸運降臨中 ${"✨".repeat(time % 4)}`;
+
+        // 等待約 1.6 秒後公布結果
+        if (time >= 8) {
+          clearInterval(timer);
+          timer = null;
+
+          cookie.classList.remove("shake");
+
+          // 5. 使用 Math.random() 產生隨機數字
+          let randomIndex;
+          do {
+            randomIndex = Math.floor(Math.random() * fortunes.length);
+          } while (fortunes.length > 1 && randomIndex === previousIndex);
+
+          previousIndex = randomIndex;
+
+          // 取得隨機抽出的幸運籤
+          let result = fortunes[randomIndex];
+
+          // 抽獎次數增加
+          count++;
+
+          // 6. 使用 Template Literal 顯示結果
+          message.textContent = `🎉 ${result}`;
+
+          status.textContent = `恭喜你！這是第 ${count} 次抽獎！`;
+
+          countText.textContent = `抽獎次數：${count}`;
+
+          // 7. 新增抽獎紀錄
+          if (count === 1) {
+            history.innerHTML = "";
+          }
+
+          let item = document.createElement("li");
+          item.textContent = `第 ${count} 次：${result}`;
+          history.prepend(item);
+
+          // 恢復抽獎按鈕
+          drawBtn.disabled = false;
+        }
+      }, 200);
+    });
+
+    // 8. 重新開始遊戲
+    resetBtn.addEventListener("click", function () {
+      // 停止計時器
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+
+      // 歸零所有變數
+      count = 0;
+      time = 0;
+      previousIndex = -1;
+
+      // 恢復畫面
+      message.textContent = "你的幸運正在等待揭曉...";
+      status.textContent = "準備好了嗎？";
+      countText.textContent = "抽獎次數：0";
+      history.innerHTML = "<li>尚未抽獎</li>";
+
+      cookie.classList.remove("shake");
+      drawBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
